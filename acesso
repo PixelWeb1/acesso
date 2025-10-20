@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Permissões (consentimento necessário)</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial; padding: 20px; max-width: 720px; margin: auto; }
+    button { padding: 10px 16px; font-size: 16px; margin-top: 8px; }
+    .status { margin-top: 12px; }
+    .granted { color: green; }
+    .denied { color: red; }
+    .warning { color: #b35c00; }
+    #messageBox { margin-top: 20px; font-size: 20px; font-weight: 600; }
+    video { margin-top: 12px; width: 100%; max-height: 360px; background:#000; }
+  </style>
+</head>
+<body>
+  <h1>Solicitar permissões — uso com consentimento</h1>
+  <p>Este exemplo pede permissão para usar a sua câmera, microfone e localização — o utilizador precisa autorizar. Não faça isto sem consentimento.</p>
+
+  <div>
+    <button id="requestBtn">Solicitar permissões (clique aqui)</button>
+  </div>
+
+  <div class="status">
+    <div>Câmera: <span id="camStatus">desconhecido</span></div>
+    <div>Microfone: <span id="micStatus">desconhecido</span></div>
+    <div>Localização: <span id="geoStatus">desconhecido</span></div>
+  </div>
+
+  <div id="messageBox" aria-live="polite"></div>
+
+  <video id="preview" autoplay playsinline muted></video>
+
+  <script>
+    const requestBtn = document.getElementById('requestBtn');
+    const camStatus = document.getElementById('camStatus');
+    const micStatus = document.getElementById('micStatus');
+    const geoStatus = document.getElementById('geoStatus');
+    const messageBox = document.getElementById('messageBox');
+    const preview = document.getElementById('preview');
+
+    const randomMessages = [
+      "Olá — obrigado por autorizar.",
+      "Pronto — tudo configurado com seu consentimento.",
+      "Permissões ativas — você controla quando interromper.",
+      "Sessão iniciada com consentimento.",
+      "Estamos prontos para interagir — você pode desligar a qualquer momento."
+    ];
+
+    function setStatus(el, text, cls='') {
+      el.textContent = text;
+      el.className = cls;
+    }
+
+    async function requestPermissions() {
+      // Nota: deve ser servido por HTTPS e o utilizador precisa interagir (clique)
+      try {
+        // Solicitar câmera e microfone (necessita gesto do utilizador)
+        const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+        // Mostrar preview (sem som para evitar auto-play issues)
+        preview.srcObject = stream;
+        setStatus(camStatus, 'concedida', 'granted');
+        setStatus(micStatus, 'concedida', 'granted');
+      } catch (err) {
+        // Erros típicos: NotAllowedError (usuário negou), NotFoundError (sem dispositivo)
+        console.error('Erro ao solicitar câmera/microfone:', err);
+        const denied = err && err.name === 'NotAllowedError';
+        setStatus(camStatus, denied ? 'negada' : 'erro', 'denied');
+        setStatus(micStatus, denied ? 'negada' : 'erro', 'denied');
+      }
+
+      // Solicitar localização
+      if ('geolocation' in navigator) {
+        navigator.geolocation.getCurrentPosition(
+          position => {
+            setStatus(geoStatus, concedida — lat ${position.coords.latitude.toFixed(4)}, lon ${position.coords.longitude.toFixed(4)}, 'granted');
+            showRandomMessage();
+          },
+          error => {
+            console.error('Erro geolocalização:', error);
+            setStatus(geoStatus, 'negada ou indisponível', 'denied');
+            showRandomMessage();
+          },
+          { enableHighAccuracy: false, timeout: 10000 }
+        );
+      } else {
+        setStatus(geoStatus, 'API não disponível', 'denied');
+        showRandomMessage();
+      }
+    }
+
+    function showRandomMessage() {
+      // Exibe uma mensagem aleatória — mensagens informativas e não-intimidatórias
+      const msg = randomMessages[Math.floor(Math.random() * randomMessages.length)];
+      messageBox.textContent = msg;
+    }
+
+    requestBtn.addEventListener('click', () => {
+      // Sempre informe ao utilizador o propósito antes de pedir permissões
+      const ok = confirm("Este site vai solicitar acesso à sua câmera, microfone e localização. Você autoriza com conhecimento e consentimento?");
+      if (!ok) {
+        alert("Permissões não solicitadas. Obrigado por verificar.");
+        return;
+      }
+      requestPermissions();
+    });
+  </script>
+<!-- Code injected by live-server -->
+<script>
+	// <![CDATA[  <-- For SVG support
+	if ('WebSocket' in window) {
+		(function () {
+			function refreshCSS() {
+				var sheets = [].slice.call(document.getElementsByTagName("link"));
+				var head = document.getElementsByTagName("head")[0];
+				for (var i = 0; i < sheets.length; ++i) {
+					var elem = sheets[i];
+					var parent = elem.parentElement || head;
+					parent.removeChild(elem);
+					var rel = elem.rel;
+					if (elem.href && typeof rel != "string" || rel.length == 0 || rel.toLowerCase() == "stylesheet") {
+						var url = elem.href.replace(/(&|\?)_cacheOverride=\d+/, '');
+						elem.href = url + (url.indexOf('?') >= 0 ? '&' : '?') + '_cacheOverride=' + (new Date().valueOf());
+					}
+					parent.appendChild(elem);
+				}
+			}
+			var protocol = window.location.protocol === 'http:' ? 'ws://' : 'wss://';
+			var address = protocol + window.location.host + window.location.pathname + '/ws';
+			var socket = new WebSocket(address);
+			socket.onmessage = function (msg) {
+				if (msg.data == 'reload') window.location.reload();
+				else if (msg.data == 'refreshcss') refreshCSS();
+			};
+			if (sessionStorage && !sessionStorage.getItem('IsThisFirstTime_Log_From_LiveServer')) {
+				console.log('Live reload enabled.');
+				sessionStorage.setItem('IsThisFirstTime_Log_From_LiveServer', true);
+			}
+		})();
+	}
+	else {
+		console.error('Upgrade your browser. This Browser is NOT supported WebSocket for Live-Reloading.');
+	}
+	// ]]>
+</script>
+</body>
+</html>
